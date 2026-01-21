@@ -19,16 +19,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            setCurrentUser(user);
+        // Set a timeout to prevent infinite loading
+        const timeoutId = setTimeout(() => {
             setLoading(false);
-        });
+        }, 3000);
 
-        return unsubscribe;
+        try {
+            const unsubscribe = onAuthStateChanged(auth, (user) => {
+                setCurrentUser(user);
+                setLoading(false);
+                clearTimeout(timeoutId);
+            });
+
+            return () => {
+                unsubscribe();
+                clearTimeout(timeoutId);
+            };
+        } catch (error) {
+            console.error("Firebase auth error:", error);
+            setLoading(false);
+            clearTimeout(timeoutId);
+        }
     }, []);
 
     const signOut = async () => {
-        await firebaseSignOut(auth);
+        try {
+            await firebaseSignOut(auth);
+        } catch (error) {
+            console.error("Sign out error:", error);
+        }
     };
 
     const value = {
